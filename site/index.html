@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Rentmap · New York City</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<script src="vendor/leaflet.js" defer></script>
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="logo.svg" width="36" height="36" alt="">Rentmap</div>
+  <div class="city"><i data-i="map-pin"></i> New York City</div>
+  <div class="grow"></div>
+  <button id="status"><span class="dot"></span><span id="stamp">Loading rentals</span><i data-i="info"></i></button>
+  <button id="saved" aria-pressed="false"><i data-i="heart"></i> Saved <span id="count">0</span></button>
+</header>
+<nav aria-label="Search criteria">
+  <div id="filters"></div>
+  <button id="reset"><i data-i="rotate-ccw"></i>Reset</button>
+</nav>
+<main>
+  <section id="results" aria-label="Rental results">
+    <div class="summary">
+      <h1 id="total" aria-live="polite">Rentals</h1>
+      <label class="sort"><i data-i="arrow-up-down"></i><span id="order">Best match</span><i data-i="chevron-down"></i>
+        <select id="sort" aria-label="Sort rentals">
+          <option value="best">Best match</option>
+          <option value="price">Lowest rent</option>
+          <option value="move">Earliest move-in</option>
+          <option value="trip">Shortest trip</option>
+        </select>
+      </label>
+    </div>
+    <div id="list"><p>Loading the latest scan…</p></div>
+  </section>
+  <section id="mapPanel" aria-label="Map of rentals">
+    <div id="map"></div>
+    <button id="subway" aria-pressed="false"><i data-i="train-front"></i>Subway<span class="switch"></span></button>
+    <div class="tools">
+      <button id="fit" aria-label="Fit all rentals" title="Fit all rentals"><i data-i="maximize-2"></i></button>
+      <div><button id="in" aria-label="Zoom in"><i data-i="plus"></i></button><button id="out" aria-label="Zoom out"><i data-i="minus"></i></button></div>
+    </div>
+  </section>
+</main>
+<button id="view"><i data-i="map"></i>Map</button>
+<dialog id="settings"><form id="edit"></form></dialog>
+<dialog id="detail"></dialog>
+<dialog id="about"></dialog>
+<noscript>Enable JavaScript to search the map.</noscript>
+</body>
+</html>
