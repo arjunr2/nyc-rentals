@@ -1,6 +1,6 @@
 # Rentmap
 
-[Open the rental map](https://arjunr2.github.io/nyc-rentals/) · [Check the daily scan](https://github.com/arjunr2/nyc-rentals/actions/workflows/rentals.yml)
+[Open the rental map](https://arjunr2.github.io/nyc-rentals/) · [Check the daily scan](https://github.com/arjunr2/nyc-rentals/actions/workflows/rentals.yml) · [March 2027 checklist](TODO.md)
 
 Rentmap shows apartments on the Upper West Side, in Brooklyn and in Astoria. Select a price pin or a rental card for details. Select the source link to check the original posting.
 
