@@ -1,5 +1,6 @@
 import unittest
-from scan import terms, dollars, refresh, habitat_detail
+
+from scan import dollars, habitat_detail, refresh, terms
 
 
 class Scanner(unittest.TestCase):
@@ -26,7 +27,7 @@ class Scanner(unittest.TestCase):
         <td class="price-cur-1">$4,500</td><td>3 months max</td></tr>
         <tr><td></td><td></td><td>2</td>
         <td class="price-cur-1">$3,500</td><td>6 months min</td></tr></table>"""
-        r = habitat_detail(html, "123", False, "Upper West Side")
+        r = habitat_detail(html, "123", "Manhattan", "Upper West Side")
         self.assertEqual(r["rates"][1]["start"], "2099-06-01")
         self.assertEqual(r["rates"][1]["min"], 6)
         self.assertEqual(r["rates"][0]["max"], 3)
