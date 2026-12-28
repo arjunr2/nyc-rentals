@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { directRides, stationLines } from './site/rides.mjs'
+import { readFileSync } from 'node:fs'
+import { compareRides, directRides, plannerStations, stationLines } from './site/rides.mjs'
 
 const stations = new Map(
   ['a', 'b', 'c', 'd', 'e'].map((id, i) => [id, { id, complex: [1, 2, 3, 4, 1][i] }]),
@@ -87,4 +88,41 @@ test('Only show starting lines with departures in the chosen period and day', ()
   assert.deepEqual([...starts.keys()], ['a', 'b'])
   assert.deepEqual([...starts.get('a')], ['L'])
   assert.equal(stationLines(schedule, stations, null, [420, 460], 'sunday').size, 0)
+})
+
+test('Show every direct line including lines that only run on certain days', () => {
+  const { lines, fastest } = compareRides(schedule, stations, 1, 3, morning)
+  assert.deepEqual([...lines.keys()], ['M', 'L'])
+  assert.equal(lines.get('M').weekday.minutes, 5)
+  assert.equal(lines.get('M').saturday, undefined)
+  assert.equal(lines.get('L').weekday.minutes, 9)
+  assert.equal(lines.get('L').saturday.minutes, 11)
+  assert.equal(lines.get('L').sunday.minutes, 14)
+  assert.equal(fastest.weekday.line, 'M')
+  assert.equal(fastest.saturday.line, 'L')
+})
+
+test('Nostrand Av to Penn Station uses the actual platform on both sides of Penn', () => {
+  const load = (name) => JSON.parse(readFileSync(new URL('./site/' + name + '.json', import.meta.url)))
+  const stops = plannerStations(load('stations').stations)
+  const timetable = load('rides')
+  const penn = stops.get('penn').complex
+  for (const [id, platform, expected] of [
+    ['A46', 'A28', ['A', 'C']],
+    ['248', '128', ['3']],
+  ]) {
+    const origin = stops.get(id).complex
+    const { lines } = compareRides(timetable, stops, origin, penn, morning)
+    const reverse = compareRides(timetable, stops, penn, origin, morning)
+    for (const train of expected) {
+      assert.equal(lines.get(train).weekday.stops.at(-1).id, platform)
+      assert.equal(reverse.lines.get(train).weekday.stops[0].id, platform)
+    }
+    for (const times of lines.values()) {
+      for (const trip of Object.values(times)) {
+        assert.equal(trip.stops[0].id, id)
+        assert.equal(trip.stops.at(-1).id, platform)
+      }
+    }
+  }
 })

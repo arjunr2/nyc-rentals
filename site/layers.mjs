@@ -131,6 +131,7 @@ export function layers(map, { icon, esc, color, bullet, load, save, get }) {
       })
     if (planner.active() || on('subway')) {
       const used = []
+      const dots = []
       for (const s of stations) {
         const at = [s.lat, s.lon]
         if (!map.getBounds().contains(at)) continue
@@ -152,6 +153,7 @@ export function layers(map, { icon, esc, color, bullet, load, save, get }) {
           used.push({ p, lines })
           marker = label(at, lines.map(bullet).join(''), 'route', true)
         } else if (planner.active() || z >= 13) {
+          dots.push({ p, s })
           marker = label(
             at,
             '<span style="border-color:' + color(available[0]) + '"></span>',
@@ -168,7 +170,15 @@ export function layers(map, { icon, esc, color, bullet, load, save, get }) {
           })
           marker
             .bindTooltip(description, { direction: 'top', offset: [0, -10] })
-            .on('click', () => planner.pick(s))
+            .on('click', ({ originalEvent }) => {
+              // Dots overlap at city scale. Use the closest center, independent of drawing order.
+              if (print || !originalEvent) return planner.pick(s)
+              const containerPoint = map.mouseEventToContainerPoint(originalEvent)
+              const closest = dots.reduce((best, dot) =>
+                dot.p.distanceTo(containerPoint) < best.p.distanceTo(containerPoint) ? dot : best,
+              )
+              planner.pick(closest.s)
+            })
         }
       }
     }

@@ -941,8 +941,7 @@ small {
 }
 .ride-title,
 .ride-fields,
-.ride-fields label,
-#ride-options {
+.ride-fields label {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -1003,6 +1002,11 @@ small {
   overflow: hidden;
   font-weight: 580;
 }
+.ride-fields small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
 .ride-fields select {
   width: 100%;
   height: 100%;
@@ -1053,43 +1057,49 @@ small {
   margin-top: 10px;
   line-height: 1.4;
 }
-#ride-days {
+#ride-days,
+#ride-options > div {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin-top: 10px;
-  gap: 5px;
-}
-#ride-days button {
-  flex-direction: column;
-  padding: 7px 0;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--muted);
-  border: 1px solid var(--border);
-}
-#ride-days span {
-  display: flex;
+  grid-template-columns: 32px repeat(3, 1fr);
   align-items: center;
   gap: 4px;
-  font-size: 14px;
-  color: var(--ink);
 }
-#ride-days span:empty {
-  display: none;
+#ride-days {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
 }
-#ride-options:not(:empty) {
-  margin-top: 11px;
-  flex-wrap: wrap;
-  gap: 5px;
+#ride-days:has(+ #ride-options:empty) {
+  grid-template-columns: repeat(3, 1fr);
+}
+#ride-days:has(+ #ride-options:not(:empty))::before {
+  content: 'Line';
+}
+#ride-days button {
+  height: 30px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+}
+#ride-options {
+  max-height: min(156px, 20vh);
+  overflow-y: auto;
+}
+#ride-options > div {
+  margin-top: 4px;
 }
 #ride-options button {
-  border: 1px solid var(--border);
-  padding: 5px 8px;
-  gap: 5px;
-  font-size: 14px;
+  height: 32px;
+  font-size: 13px;
+  border: 1px solid transparent;
+}
+#ride-options button:focus-visible {
+  outline-offset: -3px;
+}
+#ride-options button:hover:not(:disabled) {
+  background: #f0f5ff;
 }
 #ride-days button[aria-pressed='true'],
-#ride-days button[aria-pressed='true'] span,
 #ride-options button[aria-pressed='true'] {
   border-color: var(--blue);
   color: var(--blue);
@@ -1161,6 +1171,18 @@ small {
   }
   #ride-period {
     max-width: 103px;
+  }
+}
+@media (max-width: 360px) {
+  .ride-fields label {
+    gap: 2px;
+    padding: 0 3px;
+  }
+  .ride-fields label b {
+    font-size: 12px;
+  }
+  .ride-fields small {
+    font-size: 10px;
   }
 }
 .measuring .map-label.station-dot > div {
