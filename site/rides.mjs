@@ -1,3 +1,5 @@
+import { connections } from './transfers.mjs'
+
 // Penn Station has two subway stops on opposite sides of the same building.
 // Search both, but draw the actual stop served by the chosen train.
 const crossStreet = { A46: 'Fulton St', 248: 'Eastern Pkwy', A28: '8th Av', 128: '7th Av' }
@@ -28,6 +30,16 @@ export function plannerStations(rows) {
 
 // A complex can include several platforms. Both endpoints must occur on one train.
 const displayLine = (line) => (['GS', 'FS', 'H'].includes(line) ? 'S' : line)
+function rideLeg(schedule, stations, { service, from, to, depart, arrive }) {
+  return {
+    line: displayLine(service.line),
+    depart,
+    arrive,
+    stops: service.stops.slice(from, to + 1).map((id) => stations.get(id)),
+    path: service.segments.slice(from, to).flatMap((i) => schedule.tracks[i]),
+  }
+}
+
 export function directRides(schedule, stations, origin, destination, period, day = 'weekday') {
   const byLine = new Map()
   const [start, end] = period
@@ -42,25 +54,22 @@ export function directRides(schedule, stations, origin, destination, period, day
       const minutes = times[to * 2] - depart
       if (minutes <= 0) continue
       if (!byLine.has(service.line)) byLine.set(service.line, [])
-      byLine.get(service.line).push({ minutes, service, from, to })
+      byLine.get(service.line).push({ minutes, service, from, to, depart, arrive: times[to * 2] })
     }
   }
-  return Array.from(byLine, ([line, trains]) => {
+  return Array.from(byLine.values(), (trains) => {
     trains.sort((a, b) => a.minutes - b.minutes)
     const middle = Math.floor(trains.length / 2)
-    const { service, from, to, minutes } = trains[middle]
+    const { minutes } = trains[middle]
     const median = trains.length % 2 ? minutes : (minutes + trains[middle - 1].minutes) / 2
     return {
-      line: displayLine(line),
+      ...rideLeg(schedule, stations, trains[middle]),
       minutes: Math.ceil(median),
-      stops: service.stops.slice(from, to + 1).map((id) => stations.get(id)),
-      path: service.segments.slice(from, to).flatMap((i) => schedule.tracks[i]),
     }
   }).sort((a, b) => a.minutes - b.minutes)
 }
 
-// Before the first pick, show lines with departures at each station.
-// After it, show only the lines that go directly from the origin to each stop.
+// With an origin, return direct destinations. Otherwise list all departures.
 export function stationLines(schedule, stations, origin, [start, end], day = 'weekday') {
   const reachable = new Map()
   for (const service of schedule.services) {
@@ -83,6 +92,7 @@ export function stationLines(schedule, stations, origin, [start, end], day = 'we
 export function compareRides(schedule, stations, origin, destination, period) {
   const lines = new Map()
   const fastest = {}
+  const transfers = new Map()
   for (const day of ['weekday', 'saturday', 'sunday']) {
     const rides = directRides(schedule, stations, origin, destination, period, day)
     fastest[day] = rides[0]
@@ -90,6 +100,30 @@ export function compareRides(schedule, stations, origin, destination, period) {
       if (!lines.has(ride.line)) lines.set(ride.line, {})
       lines.get(ride.line)[day] = ride
     }
+    if (!schedule.transfers) continue
+    const routes = connections(
+      schedule,
+      stations,
+      origin,
+      destination,
+      period,
+      day,
+      fastest[day]?.minutes,
+    )
+    for (const route of routes) {
+      const count = route.legs.length - 1
+      const key = count === 1 ? '1 transfer' : '2 transfers'
+      const ride = {
+        minutes: route.minutes,
+        legs: route.legs.map((leg) => rideLeg(schedule, stations, leg)),
+      }
+      if (!transfers.has(key)) transfers.set(key, {})
+      transfers.get(key)[day] = ride
+      fastest[day] = ride
+    }
+  }
+  for (const key of ['1 transfer', '2 transfers']) {
+    if (transfers.has(key)) lines.set(key, transfers.get(key))
   }
   return { lines, fastest }
 }
@@ -113,17 +147,27 @@ export function ridePlanner(map, { get, color, bullet, refresh }) {
       row.dataset.line = line
       const badge = document.createElement('button')
       const available = times[day] ? day : Object.keys(times)[0]
-      badge.innerHTML = bullet(line)
-      badge.setAttribute('aria-label', 'Show ' + line + ' train on ' + available)
+      const connecting = !!times[available].legs
+      if (connecting) badge.textContent = line
+      else badge.innerHTML = bullet(line)
+      badge.setAttribute('aria-label', 'Show ' + line + ' on ' + available)
       badge.onclick = () => selectDay(available, line)
       row.append(badge)
       for (const button of days) {
         const key = button.dataset.day
         const ride = times[key]
         const cell = document.createElement('button')
-        const time = ride ? ride.minutes + ' min' : 'No direct train'
-        cell.setAttribute('aria-label', line + ' train, ' + key + ', ' + time)
-        cell.textContent = ride ? time : '—'
+        const time = ride ? ride.minutes + ' min' : '—'
+        const description = ride?.legs ? ride.legs.map((leg) => leg.line).join(' to ') : line + ' train'
+        const unavailable = connecting ? 'No faster route with ' + line : 'No direct train'
+        cell.setAttribute('aria-label', ride ? description + ', ' + key + ', ' + time : unavailable)
+        if (!ride) cell.title = unavailable
+        if (ride?.legs) {
+          const trains = document.createElement('span')
+          trains.innerHTML = ride.legs.map((leg) => bullet(leg.line)).join('›')
+          cell.append(trains)
+        }
+        cell.append(time)
         cell.disabled = !ride
         if (ride) {
           cell.setAttribute('aria-pressed', ride === selected)
@@ -139,7 +183,7 @@ export function ridePlanner(map, { get, color, bullet, refresh }) {
   const route = L.layerGroup().addTo(map)
   let stations = new Map()
   const coord = (station) => [station.lat, station.lon]
-  let schedule, loading, previousView, reachable
+  let schedule, loading, previousView, reachable, comparison
   const period = () => $('ride-period').value.split('-').map(Number)
   function stationLabel(field, s) {
     const label = field.previousElementSibling
@@ -153,18 +197,20 @@ export function ridePlanner(map, { get, color, bullet, refresh }) {
   }
   function updateFields() {
     for (const field of [from, to]) stationLabel(field, stations.get(field.value))
-    reachable =
-      active() && schedule
-        ? stationLines(schedule, stations, stations.get(from.value)?.complex, period(), day)
-        : null
+    reachable = active() && schedule ? stationLines(schedule, stations, null, period(), day) : null
     refresh()
   }
   const active = () => !panel.hidden
+  function resetRoute() {
+    route.clearLayers()
+    $('mapPanel').classList.remove('showing-route')
+    options.replaceChildren()
+  }
   function clear() {
     from.value = to.value = ''
-    route.clearLayers()
+    resetRoute()
     preferredLine = undefined
-    options.replaceChildren()
+    comparison = undefined
     $('ride-message').textContent = 'Select a starting station on the map or from the list.'
     $('ride-reset').disabled = $('ride-swap').disabled = true
     updateFields()
@@ -202,7 +248,7 @@ export function ridePlanner(map, { get, color, bullet, refresh }) {
   function pin(s, letter) {
     L.marker(coord(s), {
       icon: L.divIcon({
-        className: letter === 'B' ? 'endpoint destination' : 'endpoint',
+        className: 'endpoint ' + (letter === 'B' ? 'destination' : letter === 'A' ? '' : 'transfer'),
         html: letter,
         iconSize: [26, 26],
       }),
@@ -212,19 +258,18 @@ export function ridePlanner(map, { get, color, bullet, refresh }) {
     }).addTo(route)
   }
   function frame(points) {
-    const top = Math.min(panel.offsetHeight + 40, map.getSize().y * 0.6)
+    const top = Math.min(panel.offsetHeight + 40, map.getSize().y * 0.67)
     map.fitBounds(points, {
       paddingTopLeft: [35, top],
-      paddingBottomRight: [62, 80],
+      paddingBottomRight: [62, map.getSize().y < 620 ? 58 : 80],
       maxZoom: 15,
       animate: false,
     })
   }
   function show(line, zoom = true) {
     preferredLine = line
-    route.clearLayers()
+    resetRoute()
     const message = $('ride-message')
-    options.replaceChildren()
     $('ride-reset').disabled = !from.value && !to.value
     $('ride-swap').disabled = !from.value || !to.value
     const a = stations.get(from.value),
@@ -235,11 +280,7 @@ export function ridePlanner(map, { get, color, bullet, refresh }) {
     if (b) pin(b, 'B')
     if (!a || !b) {
       message.textContent = a
-        ? reachable?.size === 0
-          ? 'No departures in this period. Try another time.'
-          : loading && !schedule
-            ? 'Loading direct stops…'
-            : 'Select a destination. Dots show direct stops.'
+        ? 'Select a destination. Routes can include up to 2 transfers.'
         : 'Select a starting station.'
       const point = map.latLngToContainerPoint(coord(a || b))
       // Keep visible destinations in reach after the first click.
@@ -258,20 +299,67 @@ export function ridePlanner(map, { get, color, bullet, refresh }) {
         : 'Could not load ride times. Close and reopen to retry.'
       return
     }
-    const { lines, fastest } = compareRides(schedule, stations, a.complex, b.complex, period())
+    const key = [a.complex, b.complex, ...period()].join(':')
+    if (comparison?.key !== key) {
+      comparison = { key, ...compareRides(schedule, stations, a.complex, b.complex, period()) }
+    }
+    const { lines, fastest } = comparison
     const ride = lines.get(line)?.[day] || fastest[day]
     renderOptions(lines, ride)
     const selected = options.querySelector('[aria-pressed="true"]')
     if (selected) options.scrollTop = selected.offsetTop - options.offsetTop - options.clientHeight / 2
     if (!ride) {
-      message.textContent = 'No direct train. Try another day, time or station.'
+      message.textContent = 'No route with up to 2 transfers. Try another day or time.'
       if (zoom) frame([coord(a), coord(b)])
       return
     }
-    const n = ride.stops.length - 1
+    const legs = ride.legs || [ride]
+    const first = legs[0].stops[0],
+      last = legs.at(-1).stops.at(-1)
+    const n = legs.reduce((sum, leg) => sum + leg.stops.length - 1, 0)
     message.textContent =
-      n + ' stop' + (n === 1 ? '' : 's') + ' · Median ride · Excludes walking and waiting'
+      n +
+      ' stop' +
+      (n === 1 ? '' : 's') +
+      ' · Median ride · ' +
+      (ride.legs ? 'Includes transfer waits' : 'Excludes walking and waiting')
     route.clearLayers()
+    $('mapPanel').classList.add('showing-route')
+    const points = []
+    for (const leg of legs) {
+      points.push(...drawLeg(leg), ...leg.stops.map(coord))
+    }
+    for (let i = 1; i < legs.length; i++) {
+      const before = legs[i - 1],
+        after = legs[i]
+      const off = before.stops.at(-1),
+        on = after.stops[0]
+      const change = document.createElement('div')
+      change.className = 'ride-change'
+      const name = off.name === on.name ? off.name : off.name + ' → ' + on.name
+      const text = document.createElement('span')
+      text.textContent = name
+      change.innerHTML = '<b>' + i + '</b>' + bullet(before.line) + ' → ' + bullet(after.line)
+      change.append(text)
+      message.append(change)
+      if (off.id !== on.id) {
+        L.polyline([coord(off), coord(on)], {
+          weight: 3,
+          color: '#263650',
+          dashArray: '3 4',
+          interactive: false,
+          pane: 'rideTrack',
+        }).addTo(route)
+      }
+      pin(off, String(i))
+    }
+    if (a.id === 'penn') stationLabel(from, first)
+    if (b.id === 'penn') stationLabel(to, last)
+    pin(first, 'A')
+    pin(last, 'B')
+    if (zoom) frame(points)
+  }
+  function drawLeg(ride) {
     const path = ride.path.length > 1 ? ride.path : ride.stops.map(coord)
     const stroke = color(ride.line)
     for (const [weight, c] of [
@@ -291,11 +379,7 @@ export function ridePlanner(map, { get, color, bullet, refresh }) {
         pane: 'rideTrack',
       }).addTo(route)
     }
-    if (a.id === 'penn') stationLabel(from, ride.stops[0])
-    if (b.id === 'penn') stationLabel(to, ride.stops.at(-1))
-    pin(ride.stops[0], 'A')
-    pin(ride.stops.at(-1), 'B')
-    if (zoom) frame([...path, ...ride.stops.map(coord)])
+    return path
   }
   map.createPane('rideTrack').style.zIndex = 420
   $('ride-start').onclick = start
@@ -319,9 +403,11 @@ export function ridePlanner(map, { get, color, bullet, refresh }) {
     active,
     close,
     lines(s) {
-      return reachable ? [...(reachable.get(s.id) || [])] : s.lines
+      if (!reachable || (from.value && !reachable.has(s.id))) return s.lines
+      return [...(reachable.get(s.id) || [])]
     },
     update(rows) {
+      comparison = undefined
       stations = plannerStations(rows)
       const choices = rows.filter((s) => choiceId(s) !== 'penn')
       if (stations.has('penn')) choices.push(stations.get('penn'))

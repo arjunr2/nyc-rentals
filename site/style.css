@@ -930,6 +930,8 @@ small {
   top: 18px;
   left: 18px;
   width: min(380px, calc(100% - 36px));
+  max-height: calc(100% - 38px);
+  overflow-y: auto;
   background: white;
   border-radius: 16px;
   box-shadow: 0 3px 16px #1e37562b;
@@ -1060,7 +1062,7 @@ small {
 #ride-days,
 #ride-options > div {
   display: grid;
-  grid-template-columns: 32px repeat(3, 1fr);
+  grid-template-columns: 34px repeat(3, 1fr);
   align-items: center;
   gap: 4px;
 }
@@ -1074,7 +1076,7 @@ small {
   grid-template-columns: repeat(3, 1fr);
 }
 #ride-days:has(+ #ride-options:not(:empty))::before {
-  content: 'Line';
+  content: 'Route';
 }
 #ride-days button {
   height: 30px;
@@ -1188,4 +1190,68 @@ small {
 .measuring .map-label.station-dot > div {
   width: 12px;
   height: 12px;
+}
+
+#ride-panel:has(#ride-options span) :is(#ride-days, #ride-options > div) {
+  grid-template-columns: 72px repeat(3, 1fr);
+}
+#ride-options button:has(span) {
+  height: 48px;
+  flex-direction: column;
+  gap: 3px;
+}
+#ride-options button:first-child {
+  white-space: normal;
+  font-size: 12px;
+}
+#ride-options span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+#ride-options span .line {
+  width: 16px;
+  height: 16px;
+  font-size: 10px;
+}
+.ride-change {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.ride-change span {
+  margin-left: 3px;
+}
+.ride-change b {
+  flex-shrink: 0;
+}
+.ride-change b:first-child,
+.endpoint.transfer {
+  color: var(--ink);
+  background: white;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+.ride-change b:first-child {
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  margin-right: 3px;
+}
+@media (max-width: 360px) {
+  #ride-panel:has(#ride-options span) :is(#ride-days, #ride-options > div) {
+    grid-template-columns: 52px repeat(3, 1fr);
+  }
+  #ride-options span {
+    gap: 1px;
+  }
+}
+
+.showing-route .map-label:is(.route, .station-dot):not(:hover, :focus-visible) > div {
+  opacity: 0.16;
 }

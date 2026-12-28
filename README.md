@@ -28,14 +28,16 @@ The daily scan collects a broader set of listings. Your browser applies your fil
 ## Measure a subway ride
 
 1. Select **Ride time** on the map. Select a day and departure period. The default is 7–10 a.m. on weekdays.
-2. Select your starting station on the map or in the **From** list. The map shows the stops you can reach without changing trains.
-3. Select a destination. Compare **Weekday**, **Saturday** and **Sunday**. Select a day to see the route on the map.
-4. Each row shows one direct train line for the selected departure period. A dash means there is no direct train on that day. The map highlights the fastest line by median ride time for the selected day. Select any time to see that line and day on the map.
+2. Select two stations on the map or use the **From** and **To** lists. The calculator checks direct trains and routes with up to two transfers.
+3. Compare **Weekday**, **Saturday** and **Sunday**. Each direct line has its own row. The calculator shows the fastest one-transfer route if it saves time or there is no direct train. It shows the fastest two-transfer route if it beats the simpler options or is the only route. A dash means there is no qualifying route for that day.
+4. Select a time to highlight the route. The numbered pins match the transfer stops below the table. A dashed line connects platforms when you change trains.
 5. Use the arrows to reverse the trip. Select **Clear** to choose a new pair. Close the panel to restore the rental map.
 
 For **Nostrand Av**, select **Fulton St** (A/C) or **Eastern Pkwy** (3). Select **Penn Station** for either side of 34 St. The calculator shows the avenue for your train and places the pin at that subway stop.
 
-The calculator uses the regular [MTA schedule](https://www.mta.info/developers) for Wednesday (weekday), Saturday and Sunday. It does not account for holiday schedules or temporary service changes. Each line shows the median time from departure to arrival, rounded up to a whole minute. It includes intermediate stops and excludes walking, waiting, delays and transfers. The highlighted path and stop count represent one trip near the median.
+The calculator uses the regular [MTA schedule](https://www.mta.info/developers) for Wednesday (weekday), Saturday and Sunday. It does not account for holidays, delays or temporary service changes.
+
+Times are median minutes from the first departure to the last arrival, rounded up. Only the first train must depart in the selected period. The planner uses the MTA transfer links and allows at least the published minimum time to change trains, with a one-minute minimum. It includes the time to change platforms and wait for connecting trains. It excludes your walk to and from the subway and your wait for the first train. The highlighted route and stop count represent one trip near the median.
 
 ## Coverage and limits
 

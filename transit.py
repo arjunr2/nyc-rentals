@@ -153,10 +153,19 @@ def summarize(stations, archive):
                 )
             )
     points = {sid: [(y, x) for _, y, x in sorted(path)] for sid, path in shapes.items()}
+    schedule = timetable(patterns, points, by_id)
+    # Keep the directed platform links separate from station complexes.
+    schedule["transfers"] = [
+        (r["from_stop_id"], r["to_stop_id"], int(r["min_transfer_time"]))
+        for r in rows("transfers")
+        if r["transfer_type"] == "2" and r["from_stop_id"] in by_id and r["to_stop_id"] in by_id
+    ]
+    if not schedule["transfers"]:
+        raise ValueError("Missing subway transfers.")
     return {
         "stations": result,
         "lines": [[line, points[sid]] for sid, line in selected.items()],
-    }, timetable(patterns, points, by_id)
+    }, schedule
 
 
 if __name__ == "__main__":
