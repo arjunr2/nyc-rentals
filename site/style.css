@@ -918,3 +918,226 @@ small {
     margin-bottom: 10px;
   }
 }
+
+#ride-start {
+  color: var(--blue);
+}
+#ride-start:disabled {
+  color: var(--muted);
+}
+#ride-panel {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  width: min(380px, calc(100% - 36px));
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 3px 16px #1e37562b;
+  padding: 12px 14px 14px;
+}
+.measuring #layers,
+.measuring .pin {
+  display: none;
+}
+.ride-title,
+.ride-fields,
+.ride-fields label,
+#ride-options {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ride-title {
+  font-weight: 720;
+  font-size: 15px;
+}
+.ride-title > .icon {
+  color: var(--blue);
+}
+#ride-period {
+  background: #f2f5fa;
+  font-size: 12px;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px;
+  cursor: pointer;
+}
+#ride-close,
+#ride-swap {
+  width: 30px;
+  height: 30px;
+}
+#ride-reset {
+  font-size: 12px;
+  color: var(--blue);
+}
+#ride-panel button:disabled {
+  color: #adb5c0;
+  cursor: default;
+}
+.ride-fields {
+  margin-top: 10px;
+  gap: 3px;
+}
+.ride-fields label {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 0 6px;
+  height: 39px;
+  gap: 4px;
+}
+.ride-fields label {
+  position: relative;
+}
+.ride-fields label:focus-within {
+  outline: 2px solid var(--blue);
+}
+.ride-fields label b {
+  font-size: 13px;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-weight: 580;
+}
+.ride-fields select {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ride-fields label:after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: rotate(45deg);
+  margin: 0 3px 3px auto;
+  flex-shrink: 0;
+}
+.ride-fields span,
+.endpoint {
+  color: white;
+  background: var(--ink);
+  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 12px;
+  flex: none;
+}
+.ride-fields label:last-child span,
+.endpoint.destination {
+  background: var(--blue);
+}
+.endpoint {
+  border: 2px solid white;
+  box-shadow: 0 1px 6px #12223960;
+  font-size: 14px;
+  pointer-events: none;
+}
+#ride-swap .icon {
+  transform: rotate(90deg);
+}
+#ride-message {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 10px;
+  line-height: 1.4;
+}
+#ride-options:not(:empty) {
+  margin-top: 11px;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+#ride-options button {
+  border: 1px solid var(--border);
+  padding: 5px 8px;
+  gap: 5px;
+  font-size: 14px;
+}
+#ride-options button[aria-pressed='true'] {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: #f0f5ff;
+}
+.map-label.station-dot > div {
+  width: 15px;
+  height: 15px;
+  align-items: center;
+  justify-content: center;
+}
+.station-dot span {
+  border-radius: 50%;
+  border: 1.6px solid;
+  background: white;
+  width: 8px;
+  height: 8px;
+}
+.measuring .station-dot span {
+  width: 10px;
+  height: 10px;
+  border-width: 2px;
+}
+.station-dot:hover span,
+.station-dot:focus-visible span {
+  width: 15px;
+  height: 15px;
+}
+.map-label.route:hover > div,
+.map-label.route:focus-visible > div {
+  transform: translate(-50%, -50%) scale(1.22);
+}
+.leaflet-tooltip {
+  border: 0;
+  border-radius: 9px;
+  font:
+    600 13px DM,
+    Arial,
+    sans-serif;
+  padding: 7px 10px;
+  box-shadow: var(--shadow);
+}
+@media (max-width: 900px) {
+  #layers {
+    max-width: calc(100% - 22px);
+    right: 11px;
+  }
+  #layers button {
+    padding: 10px 8px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  #ride-panel {
+    top: 10px;
+    left: 10px;
+    width: min(380px, calc(100% - 20px));
+    padding: 10px;
+  }
+}
+@media (max-width: 400px) {
+  #layers button .icon {
+    display: none;
+  }
+  #layers button {
+    padding: 10px 7px;
+  }
+  .ride-title {
+    gap: 4px;
+  }
+  #ride-period {
+    max-width: 103px;
+  }
+}
+.measuring .map-label.station-dot > div {
+  width: 12px;
+  height: 12px;
+}

@@ -203,8 +203,12 @@ function fit() {
 }
 $('in').onclick = () => map.zoomIn()
 $('out').onclick = () => map.zoomOut()
-$('fit').onclick = fit
+$('fit').onclick = () => {
+  context.closeRide()
+  fit()
+}
 $('view').onclick = () => {
+  context.closeRide()
   const show = document.body.classList.toggle('onmap')
   $('view').innerHTML = show ? icon('list') + 'List (' + results.length + ')' : icon('map') + 'Map'
   if (show) {
@@ -226,7 +230,7 @@ const colors = {
 const color = (line) =>
   Object.entries(colors).find(([routes]) => routes.includes(line[0]))?.[1] || '#586580'
 const bullet = (line) => `<b class="line" style="background:${color(line)}">${esc(line)}</b>`
-const context = layers(map, { icon, esc, color, bullet, load, save })
+const context = layers(map, { icon, esc, color, bullet, load, save, get })
 const cityData = get('city').catch(() => null)
 function draw() {
   context.draw(results)
@@ -348,6 +352,7 @@ document.addEventListener('click', (e) => {
     if (!results.some((x) => x.id === r.id)) return
     if (getComputedStyle($('view')).display !== 'none' && !document.body.classList.contains('onmap'))
       $('view').click()
+    context.closeRide()
     map.setView(ll(r), 16, { animate: false })
     return
   }

@@ -48,6 +48,9 @@
       <section id="mapPanel" aria-label="Map of rentals">
         <div id="map"></div>
         <div id="layers">
+          <button id="ride-start" disabled aria-controls="ride-panel">
+            <i data-i="clock-3"></i>Ride time
+          </button>
           <button id="subway" aria-pressed="false">
             <i data-i="train-front"></i>Subway<span class="switch"></span>
           </button>
@@ -55,6 +58,42 @@
             <i data-i="shopping-basket"></i>Groceries<span class="switch"></span>
           </button>
         </div>
+        <section hidden id="ride-panel" aria-label="Subway ride time">
+          <div class="ride-title">
+            <i data-i="clock-3"></i>Ride time
+            <select id="ride-period" aria-label="Weekday departure time">
+              <option value="420-600">7–10 AM</option>
+              <option value="600-960">10 AM–4 PM</option>
+              <option value="960-1140">4–7 PM</option>
+              <option value="1140-1440">7 PM–midnight</option>
+              <option value="0-9999">All day</option>
+            </select>
+            <span class="grow"></span>
+            <button id="ride-reset">Clear</button>
+            <button id="ride-close" aria-label="Close ride time"><i data-i="x"></i></button>
+          </div>
+          <div class="ride-fields">
+            <label
+              ><span>A</span><b>From</b
+              ><select id="ride-from" aria-label="Starting station">
+                <option value="">From</option>
+              </select></label
+            >
+            <button id="ride-swap" aria-label="Reverse trip" title="Reverse trip">
+              <i data-i="arrow-up-down"></i>
+            </button>
+            <label
+              ><span>B</span><b>To</b
+              ><select id="ride-to" aria-label="Destination station">
+                <option value="">To</option>
+              </select></label
+            >
+          </div>
+          <div aria-live="polite">
+            <div id="ride-options"></div>
+            <div id="ride-message"></div>
+          </div>
+        </section>
         <div class="tools">
           <button id="fit" aria-label="Fit all rentals" title="Fit all rentals">
             <i data-i="maximize-2"></i>

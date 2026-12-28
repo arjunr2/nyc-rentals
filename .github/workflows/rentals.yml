@@ -44,7 +44,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add site/rentals.json site/stations.json
+          git add site/rentals.json site/stations.json site/rides.json
           git diff --cached --quiet || git commit -m 'Refresh rentals and subway schedules'
           git push
       - uses: actions/upload-pages-artifact@v5

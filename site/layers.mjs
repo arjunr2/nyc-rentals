@@ -1,3 +1,4 @@
+import { ridePlanner } from './rides.mjs'
 // Label only a few neighborhoods at city scale. Add more as the map expands.
 const areas = [
   [40.753, -73.991, 'Manhattan'],
@@ -43,7 +44,7 @@ const areas = [
   [40.648, -73.907, 'East Flatbush'],
   [40.617, -73.96, 'Midwood'],
 ]
-export function layers(map, { icon, esc, color, bullet, load, save }) {
+export function layers(map, { icon, esc, color, bullet, load, save, get }) {
   const $ = (id) => document.getElementById(id)
   const base = L.layerGroup(),
     rail = L.layerGroup(),
@@ -54,6 +55,7 @@ export function layers(map, { icon, esc, color, bullet, load, save }) {
     stores = [],
     rentals = [],
     city
+  const planner = ridePlanner(map, { get, color, bullet, refresh })
   const water = '#cbe4f5'
   map.attributionControl.addAttribution(
     '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://www.mta.info/developers">MTA</a>',
@@ -89,7 +91,7 @@ export function layers(map, { icon, esc, color, bullet, load, save }) {
       base.addTo(map)
     }
     rail.remove()
-    if (on('subway')) rail.addTo(map)
+    if (planner.active() || on('subway')) rail.addTo(map)
     const taken = []
     const [w, h] = [map.getSize().x, map.getSize().y]
     function occupy(at, dx, dy, force = false) {
@@ -106,7 +108,7 @@ export function layers(map, { icon, esc, color, bullet, load, save }) {
       taken.push({ x, y, dx, dy })
       return true
     }
-    for (const r of rentals) {
+    for (const r of planner.active() ? [] : rentals) {
       const { x, y } = map.latLngToContainerPoint([r.lat, r.lon])
       taken.push({ x, y: y - 20, dx: 47, dy: 18 })
     }
@@ -127,39 +129,50 @@ export function layers(map, { icon, esc, color, bullet, load, save }) {
         const at = [lat, lon]
         if (occupy(at, 6 + name.length * 3.65, 13)) label(at, esc(name), i < 3 ? 'borough' : 'hood')
       })
-    if (on('subway')) {
+    if (planner.active() || on('subway')) {
       const used = []
       for (const s of stations) {
         const at = [s.lat, s.lon]
         if (!map.getBounds().contains(at)) continue
+        const available = planner.lines(s)
+        if (!available.length) continue
         const p = map.latLngToContainerPoint(at)
         const gap = z >= 15 ? 55 : z >= 13 ? 85 : 117
         const nearby = used.filter((u) => p.distanceTo(u.p) < gap * 1.6)
-        const lines = s.lines
+        const lines = available
           .filter((l) => !nearby.some((u) => u.lines.includes(l)))
           .slice(0, z >= 13 ? 4 : 2)
         const print =
           lines.length &&
           !nearby.some((u) => p.distanceTo(u.p) < gap * 0.69) &&
           occupy(at, lines.length * 10 + 4, 12)
-        const popup = '<strong>' + esc(s.name) + '</strong><br>' + s.lines.map(bullet).join(' ')
+        const description = esc(s.name) + ' · ' + s.lines.map(bullet).join(' ')
+        let marker
         if (print) {
           used.push({ p, lines })
-          label(at, lines.map(bullet).join(''), 'route', true).bindPopup(popup)
-        } else if (z >= 13) {
-          L.circleMarker(at, {
-            color: color(s.lines[0]),
-            weight: 1.8,
-            radius: z >= 14 ? 4 : 2.6,
-            fillOpacity: 1,
-            fillColor: '#fff',
+          marker = label(at, lines.map(bullet).join(''), 'route', true)
+        } else if (planner.active() || z >= 13) {
+          marker = label(
+            at,
+            '<span style="border-color:' + color(available[0]) + '"></span>',
+            'station-dot',
+            true,
+          )
+        }
+        if (marker) {
+          marker
+            .getElement()
+            .setAttribute('aria-label', s.name + ' · ' + s.lines.join(' ') + ' · ' + s.borough)
+          marker.on('keydown', (e) => {
+            if (e.originalEvent.key === 'Enter') planner.pick(s)
           })
-            .bindPopup(popup)
-            .addTo(labels)
+          marker
+            .bindTooltip(description, { direction: 'top', offset: [0, -10] })
+            .on('click', () => planner.pick(s))
         }
       }
     }
-    if (on('groceries')) {
+    if (!planner.active() && on('groceries')) {
       const seen = []
       for (const [lat, lon, name] of stores) {
         const at = [lat, lon]
@@ -189,7 +202,9 @@ export function layers(map, { icon, esc, color, bullet, load, save }) {
   }
   map.on('moveend', refresh)
   return {
+    closeRide: planner.close,
     update(data, geo) {
+      planner.update(data.stations)
       if (!city && geo) background(geo)
       stations = data.stations
       rail.clearLayers()
