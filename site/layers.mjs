@@ -146,7 +146,7 @@ export function layers(map, { icon, esc, color, bullet, load, save, get }) {
           lines.length &&
           !nearby.some((u) => p.distanceTo(u.p) < gap * 0.69) &&
           occupy(at, lines.length * 10 + 4, 12)
-        const description = esc(s.name) + ' · ' + s.lines.map(bullet).join(' ')
+        const description = esc(s.name) + ' · ' + available.map(bullet).join(' ')
         let marker
         if (print) {
           used.push({ p, lines })
@@ -162,7 +162,7 @@ export function layers(map, { icon, esc, color, bullet, load, save, get }) {
         if (marker) {
           marker
             .getElement()
-            .setAttribute('aria-label', s.name + ' · ' + s.lines.join(' ') + ' · ' + s.borough)
+            .setAttribute('aria-label', s.name + ' · ' + available.join(' ') + ' · ' + s.borough)
           marker.on('keydown', (e) => {
             if (e.originalEvent.key === 'Enter') planner.pick(s)
           })

@@ -1053,6 +1053,30 @@ small {
   margin-top: 10px;
   line-height: 1.4;
 }
+#ride-days {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 10px;
+  gap: 5px;
+}
+#ride-days button {
+  flex-direction: column;
+  padding: 7px 0;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+#ride-days span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--ink);
+}
+#ride-days span:empty {
+  display: none;
+}
 #ride-options:not(:empty) {
   margin-top: 11px;
   flex-wrap: wrap;
@@ -1064,6 +1088,8 @@ small {
   gap: 5px;
   font-size: 14px;
 }
+#ride-days button[aria-pressed='true'],
+#ride-days button[aria-pressed='true'] span,
 #ride-options button[aria-pressed='true'] {
   border-color: var(--blue);
   color: var(--blue);

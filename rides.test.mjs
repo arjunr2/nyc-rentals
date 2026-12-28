@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { directRides, destinations } from './site/rides.mjs'
+import { directRides, stationLines } from './site/rides.mjs'
 
 const stations = new Map(
   ['a', 'b', 'c', 'd', 'e'].map((id, i) => [id, { id, complex: [1, 2, 3, 4, 1][i] }]),
@@ -21,14 +21,18 @@ const schedule = {
       line: 'L',
       stops: ['a', 'b', 'c'],
       segments: [0, 1],
-      trains: [
-        [417, 420, 424, 425, 427, 430],
-        [477, 480, 485, 486, 490, 491],
-        [599, 600, 610, 611, 620, 621],
-      ],
+      trains: {
+        weekday: [
+          [417, 420, 424, 425, 427, 430],
+          [477, 480, 485, 486, 490, 491],
+          [599, 600, 610, 611, 620, 621],
+        ],
+        saturday: [[440, 440, 446, 447, 451, 452]],
+        sunday: [[470, 470, 478, 479, 484, 485]],
+      },
     },
-    { line: 'L', stops: ['b', 'd'], segments: [1], trains: [[425, 425, 430, 430]] },
-    { line: 'M', stops: ['e', 'c'], segments: [0], trains: [[430, 431, 436, 437]] },
+    { line: 'L', stops: ['b', 'd'], segments: [1], trains: { weekday: [[425, 425, 430, 430]] } },
+    { line: 'M', stops: ['e', 'c'], segments: [0], trains: { weekday: [[430, 431, 436, 437]] } },
   ],
 }
 const morning = [420, 600]
@@ -46,7 +50,7 @@ test('Only count trains that stop at both stations in the selected direction', (
   assert.deepEqual(rides(1, 4), [])
   assert.deepEqual(rides(3, 1), [])
   assert.deepEqual(rides(1, 1), [])
-  assert.deepEqual([...destinations(schedule, stations, 1, morning).keys()], ['b', 'c'])
+  assert.deepEqual([...stationLines(schedule, stations, 1, morning).keys()], ['b', 'c'])
 })
 test('Compare services at the same station complex and list the fastest first', () => {
   assert.deepEqual(
@@ -59,4 +63,28 @@ test('Compare services at the same station complex and list the fastest first', 
   const midday = directRides(schedule, stations, 1, 3, [600, 960])
   assert.equal(midday.length, 1)
   assert.equal(midday[0].minutes, 20)
+})
+
+test('Compare the same departure window on weekdays, Saturdays and Sundays', () => {
+  const days = ['weekday', 'saturday', 'sunday']
+  const times = days.map((day) => directRides(schedule, stations, 1, 2, morning, day)[0].minutes)
+  assert.deepEqual(times, [5, 6, 8])
+  assert.deepEqual(directRides(schedule, stations, 1, 2, [420, 460], 'sunday'), [])
+})
+test('Omit weekday-only trains from weekend routes and destination markers', () => {
+  for (const day of ['saturday', 'sunday']) {
+    assert.deepEqual(directRides(schedule, stations, 2, 4, morning, day), [])
+    assert.deepEqual([...stationLines(schedule, stations, 2, morning, day).keys()], ['c'])
+    assert.deepEqual(
+      directRides(schedule, stations, 1, 3, morning, day).map((r) => r.line),
+      ['L'],
+    )
+  }
+})
+
+test('Only show starting lines with departures in the chosen period and day', () => {
+  const starts = stationLines(schedule, stations, null, [420, 460], 'saturday')
+  assert.deepEqual([...starts.keys()], ['a', 'b'])
+  assert.deepEqual([...starts.get('a')], ['L'])
+  assert.equal(stationLines(schedule, stations, null, [420, 460], 'sunday').size, 0)
 })

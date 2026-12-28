@@ -61,7 +61,7 @@
         <section hidden id="ride-panel" aria-label="Subway ride time">
           <div class="ride-title">
             <i data-i="clock-3"></i>Ride time
-            <select id="ride-period" aria-label="Weekday departure time">
+            <select id="ride-period" aria-label="Departure time">
               <option value="420-600">7–10 AM</option>
               <option value="600-960">10 AM–4 PM</option>
               <option value="960-1140">4–7 PM</option>
@@ -90,6 +90,11 @@
             >
           </div>
           <div aria-live="polite">
+            <div id="ride-days" role="group" aria-label="Travel day">
+              <button data-day="weekday" aria-pressed="true">Weekday<span></span></button>
+              <button data-day="saturday" aria-pressed="false">Saturday<span></span></button>
+              <button data-day="sunday" aria-pressed="false">Sunday<span></span></button>
+            </div>
             <div id="ride-options"></div>
             <div id="ride-message"></div>
           </div>

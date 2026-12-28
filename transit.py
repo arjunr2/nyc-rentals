@@ -1,4 +1,4 @@
-"""Build weekday subway timetables and morning travel estimates into Manhattan."""
+"""Build subway timetables and weekday morning travel estimates into Manhattan."""
 
 import csv
 import io
@@ -13,6 +13,7 @@ from urllib.request import urlopen
 
 STATIONS = "https://data.ny.gov/resource/39hk-dx4f.json"
 SCHEDULE = "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip"
+DAYS = {"weekday": "wednesday", "saturday": "saturday", "sunday": "sunday"}
 
 
 def minutes(clock):
@@ -55,8 +56,11 @@ def summarize(stations, archive):
             yield from csv.DictReader(io.TextIOWrapper(data, encoding="utf-8-sig"))
 
     by_id = {s["gtfs_stop_id"]: s for s in stations}
-    weekdays = {r["service_id"] for r in rows("calendar") if r["wednesday"] == "1"}
-    scheduled = [r for r in rows("trips") if r["service_id"] in weekdays and r["route_id"] != "SI"]
+    calendar = {
+        r["service_id"]: [day for day, column in DAYS.items() if r[column] == "1"]
+        for r in rows("calendar")
+    }
+    scheduled = [r for r in rows("trips") if calendar.get(r["service_id"]) and r["route_id"] != "SI"]
     routes = {r["trip_id"]: r for r in scheduled}
     trips = defaultdict(list)
     for r in rows("stop_times"):
@@ -70,15 +74,20 @@ def summarize(stations, archive):
                 )
             )
     rides = defaultdict(list)
-    patterns = defaultdict(list)
+    patterns = defaultdict(lambda: defaultdict(list))
     for trip, stops in trips.items():
         route = routes[trip]
+        days = calendar[route["service_id"]]
         stops.sort()
         ids = tuple(row[1] for row in stops)
         if all(s in by_id for s in ids):
             # Keep arrivals and departures separate to exclude dwell at both endpoints.
             times = [int(t) if t.is_integer() else t for _, _, arr, dep in stops for t in (arr, dep)]
-            patterns[route["route_id"], route["shape_id"], ids].append(times)
+            trains = patterns[route["route_id"], route["shape_id"], ids]
+            for day in days:
+                trains[day].append(times)
+        if "weekday" not in days:
+            continue
         target = None
         for _, sid, arrival, departure in reversed(stops):
             borough = by_id.get(sid, {}).get("borough")
@@ -87,6 +96,9 @@ def summarize(stations, archive):
             elif borough in ("Bk", "Q") and target and 420 <= departure < 600:
                 rides[sid, route["route_id"], target[0]].append(target[1] - departure)
 
+    for day in DAYS:
+        if not any(trains.get(day) for trains in patterns.values()):
+            raise ValueError(f"Missing {day} subway service.")
     result = []
     for sid, s in by_id.items():
         if s["borough"] not in ("Bk", "M", "Q", "Bx"):
@@ -120,7 +132,7 @@ def summarize(stations, archive):
     # Use a representative weekday shape for each line plus both common A branches.
     counts = defaultdict(Counter)
     for trip in scheduled:
-        if trip["direction_id"] == "0":
+        if trip["direction_id"] == "0" and "weekday" in calendar[trip["service_id"]]:
             counts[trip["route_id"]][trip["shape_id"]] += 1
     selected = {}
     for line, counter in counts.items():

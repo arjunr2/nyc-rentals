@@ -27,12 +27,13 @@ The daily scan collects a broader set of listings. Your browser applies your fil
 
 ## Measure a subway ride
 
-1. Select **Ride time** on the map. Select the departure period. The default is 7–10 a.m. on weekdays.
+1. Select **Ride time** on the map. Select a day and departure period. The default is 7–10 a.m. on weekdays.
 2. Select your starting station on the map or in the **From** list. The map shows the stops you can reach without changing trains.
-3. Select a destination. If multiple lines serve both stations, select a line to highlight its route.
-4. Use the arrows to reverse the trip. Select **Clear** to choose a new pair. Close the panel to restore the rental map.
+3. Select a destination. Compare **Weekday**, **Saturday** and **Sunday**. Select a day to see the route on the map.
+4. Each day shows the fastest direct line by median ride time. If you select a different line, the panel compares that line on all days it runs. Check the line badge for each day. If the selected line does not run, the panel shows the fastest direct alternative or **No direct**.
+5. Use the arrows to reverse the trip. Select **Clear** to choose a new pair. Close the panel to restore the rental map.
 
-The calculator uses the regular [MTA schedule](https://www.mta.info/developers) for a typical Wednesday. Each line shows the median time from departure to arrival, rounded up to a whole minute. It includes intermediate stops and excludes walking, waiting, delays and transfers. The highlighted path and stop count represent one trip near the median.
+The calculator uses the regular [MTA schedule](https://www.mta.info/developers) for Wednesday (weekday), Saturday and Sunday. It does not account for holiday schedules or temporary service changes. Each line shows the median time from departure to arrival, rounded up to a whole minute. It includes intermediate stops and excludes walking, waiting, delays and transfers. The highlighted path and stop count represent one trip near the median.
 
 ## Coverage and limits
 
